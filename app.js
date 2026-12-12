@@ -21,11 +21,11 @@ const $ = (id) => document.getElementById(id);
 const video = $('video'), overlay = $('overlay'), octx = overlay.getContext('2d');
 
 // ---------- 車庫資料 ----------
+const okDesc = (d) => Array.isArray(d) && d.every((v) => Array.isArray(v) && v.length === 128 && v.every(Number.isFinite));
+const okCar = (c) => c && typeof c.name === 'string' && typeof c.ava === 'string' && Number.isInteger(c.no) && okDesc(c.desc);
 let cars = load();
 // 賽車模式：一台電腦只有一個人、一台車
 const KEY_MY = 'facekey.my';
-const okDesc = (d) => Array.isArray(d) && d.every((v) => Array.isArray(v) && v.length === 128 && v.every(Number.isFinite));
-const okCar = (c) => c && typeof c.name === 'string' && typeof c.ava === 'string' && Number.isInteger(c.no) && okDesc(c.desc);
 let my = (() => { try { const d = JSON.parse(localStorage.getItem(KEY_MY)); return okCar(d) && d.no >= 1 && d.no <= 9 ? d : null; } catch (e) { return null; } })() || { no: 1, name: '', ava: '', desc: [] };
 let myTotal = 0;
 function saveMy() { try { localStorage.setItem(KEY_MY, JSON.stringify(my)); } catch (e) { toast('存不進這台電腦，重新整理後要再登記一次'); } }
@@ -94,6 +94,11 @@ function serialLost() {
     $('serialBtn').classList.remove('on');
     $('serialBtn').querySelector('span').textContent = '連接轉接板';
     toast('轉接板斷線了，插好再按「連接轉接板」');
+    if (racing()) {
+        race = { phase: 'idle' }; history = [];
+        showPrompt(''); paintTicks(null); bigNum(''); ringState('no');
+        say('轉接板斷線，這局中斷了。插好、連接，等下一局');
+    }
 }
 $('serialBtn').onclick = async () => {
     if (!('serial' in navigator)) return toast('這個瀏覽器不能接 USB，請用電腦版 Chrome');
@@ -105,6 +110,7 @@ $('serialBtn').onclick = async () => {
         $('serialBtn').classList.add('on');
         $('serialBtn').querySelector('span').textContent = '轉接板已連接';
         toast('接好了，車子會收到指令');
+        if (mode === 'race' && race.phase === 'wait') { sendCar('ready'); $('raceStart').hidden = true; }
     } catch (e) { toast('沒有接上：' + e.message); }
 };
 async function readLines(port) {
@@ -265,7 +271,7 @@ async function loop() {
     drawBox(r);
     const small = r && r.detection.box.width < MIN_FACE;
     if (regState) collect(small ? null : r, now, small);
-    else if (r && small) { lastSeen = now; history = []; ringState(); say('坐近一點'); }
+    else if (r && small) { lastSeen = now; history = []; if (race.phase === 'play') race.hit = 0; ringState(); say('坐近一點'); }
     else if (r && mode === 'race') raceSeen(r, now);
     else if (r) seen(r, now);
     else if (mode === 'race') raceGone(now);
@@ -392,13 +398,13 @@ function raceSeen(r, now) {
         ringState('ok'); bigNum('');
         sendCar('ready');
         say(`${my.name} 的 ${my.no} 號車解鎖了，等老師按開始`);
-        $('raceStart').hidden = false;
+        $('raceStart').hidden = !!writer;
     } else if (race.phase === 'count') {
         if (mine < STRANGER) race.feats.push(faceFeat(r)); // 只拿車主的臉當「平常的樣子」
     } else if (race.phase === 'play') {
         // 只認車主：別人坐上來做表情沒有用
         if (mine > 0.65) { race.hit = 0; say(`你不是 ${my.name}！車子不聽你的`); return; }
-        if (now < race.cool) return;
+        if (now < race.cool || now - race.t0 >= RACE_MS) return;
         if (race.face.ok(faceFeat(r), race.base)) race.hit++; else race.hit = 0;
         if (race.hit >= 2) {
             // 做對了：車子往前衝一步，換下一個表情
@@ -413,8 +419,10 @@ function raceSeen(r, now) {
     }
 }
 function raceGone(now) {
+    if (race.phase === 'play') race.hit = 0;
     if (race.phase === 'count' || race.phase === 'play') return; // 甩頭時臉暫時抓不到不要緊，時間照跑
     history = [];
+    if (race.phase === 'wait') return; // 已解鎖：等老師按開始，人暫時離開也不取消
     if (now - lastSeen > LEAVE_MS && race.phase !== 'idle') {
         race = { phase: 'idle' };
         ringState(); $('raceStart').hidden = true;
@@ -424,10 +432,13 @@ function raceGone(now) {
 // 開始：老師的起跑器（轉接板送來 start）或按畫面上的「開始」
 function raceStart() {
     if (mode !== 'race') return;
+    if (regState || !$('reg').hidden) return toast('先把登記做完');
     if (race.phase === 'wait') startRace();
     else if (race.phase === 'idle') toast('還沒認出你，先坐到鏡頭前面');
 }
 $('raceStart').onclick = raceStart;
+// 在家把車直接插電腦測試、沒有起跑器時：按 Shift + S 開始
+document.addEventListener('keydown', (e) => { if (e.shiftKey && e.code === 'KeyS') raceStart(); });
 async function startRace() {
     myTotal = 0; renderMy();
     race = { phase: 'count', feats: [], n: 0, cool: 0 };
@@ -435,7 +446,9 @@ async function startRace() {
     ringState('ok');
     say('看正前方，準備！');
     sendCar('count');
-    for (const n of ['3', '2', '1']) { bigNum(n); tone(660, 0, 0.12, 'sine', 0.08); await wait(1000); }
+    const me = race;
+    for (const n of ['3', '2', '1']) { if (race !== me) return; bigNum(n); tone(660, 0, 0.12, 'sine', 0.08); await wait(1000); }
+    if (race !== me) return; // 倒數中被中斷（例如轉接板斷線）
     const f = race.feats.slice(-6);
     const mean = (k) => f.reduce((a, v) => a + v[k], 0) / f.length;
     race.base = f.length ? { mouth: mean('mouth'), eye: mean('eye'), roll: mean('roll') } : { mouth: 0.02, eye: 0.3, roll: 0 };
@@ -463,7 +476,7 @@ function endRace() {
     paintTicks(null); ringState('ok');
     bigNum(String(n));
     say(`時間到！${my.name} 走了 ${n} 步`);
-    $('raceStart').hidden = false;
+    $('raceStart').hidden = !!writer;
     renderMy();
     setTimeout(() => { if (race.phase === 'wait') bigNum(''); }, 2500);
 }
@@ -503,6 +516,7 @@ function decide(id, r) {
 function openReg(i) {
     if ($('startBox').hidden === false) return toast('先按「打開鏡頭」');
     regState = null;
+    if (mode === 'race') { race = { phase: 'idle' }; history = []; $('raceStart').hidden = true; bigNum(''); }
     $('regTitle').textContent = i === 'my' ? `登記 ${my.no} 號車的主人` : `登記 ${cars[i].no} 號車的主人`;
     $('regName').value = tgt(i).name;
     $('regCount').textContent = '';

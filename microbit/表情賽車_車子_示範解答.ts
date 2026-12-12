@@ -55,11 +55,11 @@ function 倒數 () {
         basic.showNumber(3 - 次)
         燈色(255, 0, 0)
         music.playTone(659, 150)
-        basic.pause(800)
+        basic.pause(100) // 數字約 0.75 秒＋嗶 0.15 秒＋0.1 秒＝每拍 1 秒，跟網頁同步
     }
     basic.showArrow(ArrowNames.North)
     燈色(0, 255, 0)
-    music.playTone(988, 300)
+    music.playTone(988, 100)
 }
 // 車頭大燈和車底彩燈一起換顏色
 function 燈色 (紅: number, 綠: number, 藍: number) {
