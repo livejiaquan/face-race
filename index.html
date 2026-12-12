@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>人臉解鎖車</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=16">
+</head>
+<body>
+<div class="bg"></div>
+<div id="app">
+
+<header>
+  <div class="logo"><span class="en">FACE KEY</span><span class="zh">人臉解鎖車</span></div>
+  <div class="tools">
+    <div class="modes" id="modes"><button data-m="unlock" class="on">解鎖</button><button data-m="race">表情賽車</button></div>
+    <button id="serialBtn" class="chip"><b class="dot"></b><span>連接轉接板</span></button>
+    <button id="muteBtn" class="chip">音效 開</button>
+  </div>
+</header>
+
+<main>
+  <section class="stage">
+    <div class="target" id="target">現在要解鎖：<b>1 號車</b></div>
+    <div class="camwrap" id="wrap">
+      <svg class="ticks" id="ticks" viewBox="-265 -265 530 530" aria-hidden="true"></svg>
+      <div class="prompt" id="prompt" hidden><img id="promptImg" alt=""><b id="promptText"></b><small>照著做</small></div>
+      <div class="cam" id="cam">
+        <video id="video" playsinline muted></video>
+        <canvas id="overlay"></canvas>
+        <svg class="lock" id="lock" viewBox="0 0 100 100" aria-hidden="true">
+          <path class="shackle" d="M30 46 V32 a20 20 0 0 1 40 0 V46"/>
+          <rect class="body" x="20" y="44" width="60" height="44" rx="10"/>
+          <circle class="hole" cx="50" cy="63" r="6"/>
+        </svg>
+        <svg class="check" id="check" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="40"/>
+          <path d="M31 51 L45 65 L70 37"/>
+        </svg>
+        <div class="bignum" id="bigNum" hidden></div>
+        <div class="start" id="startBox">
+          <button id="startBtn" class="big">打開鏡頭</button>
+          <p id="startMsg">第一次要載入辨識模型，大約 10 秒</p>
+        </div>
+      </div>
+    </div>
+    <div class="say" id="say">坐到鏡頭前面，看車子認不認得你</div>
+    <button id="raceStart" class="big" hidden>開始</button>
+    <div class="sim" id="sim" hidden><span>像 <b id="simName"></b> 的程度</span><i><em id="simBar"></em></i><b id="simPct"></b></div>
+  </section>
+
+  <aside class="garage">
+    <h2 id="garageTitle">車庫</h2>
+    <!-- 登記主人 -->
+    <div class="regpanel" id="reg" hidden>
+        <h3 id="regTitle">登記 1 號車的主人</h3>
+        <label>英文暱稱（會跑在車子的燈上）<input id="regName" maxlength="8" placeholder="例如 MING" autocomplete="off"></label>
+        <p class="tip">頭慢慢轉一圈，把刻度全部點亮</p>
+        <div class="count" id="regCount"></div>
+        <div class="row">
+          <button id="regCancel" class="ghost">取消</button>
+          <button id="regGo" class="big">開始掃描</button>
+        </div>
+    </div>
+    <ol id="cars"></ol>
+    <div class="mycar" id="mycar" hidden>
+      <div class="mc-no"><span>車號</span><button id="noDown" aria-label="車號減一">−</button><b id="myNo">1</b><button id="noUp" aria-label="車號加一">+</button></div>
+      <div class="mc-who"><div class="ava" id="myAva">?</div><div><b id="myName">還沒登記</b><small id="mySteps"></small></div></div>
+      <button id="myReg" class="big">登記我的臉</button>
+      <p class="mc-tip">車子程式的車號、轉接板按 A／B 調的號碼，都要跟這裡一樣</p>
+    </div>
+    <button id="resetBtn" class="ghost">全部清掉重來</button>
+  </aside>
+</main>
+
+<!-- 結果大畫面 -->
+<div class="result" id="result" hidden>
+  <div class="burst"></div>
+  <div class="res-card">
+    <div class="res-face" id="resFace"></div>
+    <div class="res-tag" id="resTag"></div>
+    <div class="res-big" id="resBig"></div>
+    <div class="res-small" id="resSmall"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+</div>
+<script>
+// 整個畫面照 1366×768 排，再依螢幕大小等比例放大縮小（投影也不會變小一角）
+function fit() { document.documentElement.style.setProperty('--s', Math.min(innerWidth / 1366, innerHeight / 768)); }
+fit(); addEventListener('resize', fit);
+</script>
+<script type="module" src="app.js?v=21"></script>
+</body>
+</html>
