@@ -343,7 +343,7 @@ function bigNum(t, cls) {
 const FACES = [
     { key: 'smile', text: '笑一個', memes: ['smile_dog', 'smile_cat', 'smile_c25', 'smile_c28', 'smile_c30', 'smile_c34', 'smile_c36', 'smile_c40', 'smile_c42', 'smile_c60'], ok: (f, b) => f.happy > 0.7 },
     { key: 'mouth', text: '嘴巴張大', memes: ['mouth_cat_scream', 'mouth_cat_shock', 'mouth_cat_monday', 'mouth_pikachu', 'mouth_c44', 'mouth_c62', 'mouth_c68', 'mouth_c72', 'mouth_c79', 'mouth_c81', 'mouth_c83', 'mouth_c86', 'mouth_c91', 'mouth_c96', 'mouth_c85'], ok: (f, b) => f.mouth - b.mouth > 0.13 },
-    { key: 'eyes',  text: '閉上眼睛', memes: ['eyes_cat_sleepy', 'eyes_cat_blink', 'eyes_c125', 'eyes_c133', 'eyes_c136', 'eyes_c140', 'eyes_c142', 'eyes_c143', 'eyes_c147', 'eyes_c153'], ok: (f, b) => f.eye < b.eye * 0.6 },
+    { key: 'eyes',  text: '閉上眼睛', memes: ['eyes_cat_sleepy', 'eyes_cat_blink', 'eyes_c125', 'eyes_c133', 'eyes_c136', 'eyes_c140', 'eyes_c142', 'eyes_c143', 'eyes_c147', 'eyes_c153'], ok: (f, b) => f.eye < b.eye * 0.75 }, // 辨識模型的眼皮點閉不太起來，閉眼通常只掉到平常的 5～8 成
     { key: 'tilt',  text: '頭歪一邊', memes: ['tilt_cat', 'tilt_c1', 'tilt_c2', 'tilt_c3', 'tilt_c4', 'tilt_c6', 'tilt_c10', 'tilt_c11', 'tilt_c14', 'tilt_c18', 'tilt_c21', 'tilt_c22'], ok: (f, b) => Math.abs(f.roll - b.roll) > 15 },
 ];
 function faceFeat(r) {
@@ -403,9 +403,11 @@ function raceSeen(r, now) {
         if (mine < STRANGER) race.feats.push(faceFeat(r)); // 只拿車主的臉當「平常的樣子」
     } else if (race.phase === 'play') {
         // 只認車主：別人坐上來做表情沒有用
+        const ff = faceFeat(r);
+        if (debugOn) $('dbg').textContent = `眼睛 ${(ff.eye / race.base.eye).toFixed(2)}（<0.75 算閉）　嘴巴 +${(ff.mouth - race.base.mouth).toFixed(2)}（>0.13）　歪頭 ${Math.abs(ff.roll - race.base.roll).toFixed(0)}°（>15）　笑 ${ff.happy.toFixed(2)}（>0.7）　像車主 ${mine.toFixed(2)}（<0.65）`;
         if (mine > 0.65) { race.hit = 0; say(`你不是 ${my.name}！車子不聽你的`); return; }
         if (now < race.cool || now - race.t0 >= RACE_MS) return;
-        if (race.face.ok(faceFeat(r), race.base)) race.hit++; else race.hit = 0;
+        if (race.face.ok(ff, race.base)) race.hit++; else race.hit = 0;
         if (race.hit >= 2) {
             // 做對了：車子往前衝一步，換下一個表情
             race.n++; myTotal++; renderMy();
@@ -439,6 +441,15 @@ function raceStart() {
 $('raceStart').onclick = raceStart;
 // 在家把車直接插電腦測試、沒有起跑器時：按 Shift + S 開始
 document.addEventListener('keydown', (e) => { if (e.shiftKey && e.code === 'KeyS') raceStart(); });
+// 調門檻用：按 Shift + D 在畫面下方顯示比賽中每個表情的數值
+let debugOn = false;
+document.addEventListener('keydown', (e) => {
+    if (!(e.shiftKey && e.code === 'KeyD')) return;
+    debugOn = !debugOn;
+    let el = $('dbg');
+    if (!el) { el = document.createElement('div'); el.id = 'dbg'; el.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;background:#000c;color:#fff;font:14px/1.4 monospace;padding:6px 10px;border-radius:6px'; document.body.appendChild(el); }
+    el.hidden = !debugOn; el.textContent = debugOn ? '比賽開始後會顯示數值' : '';
+});
 async function startRace() {
     myTotal = 0; renderMy();
     race = { phase: 'count', feats: [], n: 0, cool: 0 };
