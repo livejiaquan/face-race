@@ -16,6 +16,8 @@ const LEAVE_MS = 2000;  // 臉離開多久算沒人
 const SHOW_MS = 4200;   // 結果大畫面停多久
 const KEY = 'facekey.v1';
 const RACE_MS = 30000;  // 一局幾毫秒
+const SKIP_MS = 6000;   // 同一題做不出來，幾毫秒後自動換題（不算步數）
+const OWNER_PLAY = 0.75; // 比賽中認車主放寬：做鬼臉時臉的數字會跑掉，只要防別人換位子
 
 const $ = (id) => document.getElementById(id);
 const video = $('video'), overlay = $('overlay'), octx = overlay.getContext('2d');
@@ -364,7 +366,7 @@ function faceFeat(r) {
 function nextFace() {
     let k;
     do { k = Math.floor(Math.random() * FACES.length); } while (race.face && FACES[k].key === race.face.key);
-    race.face = FACES[k]; race.hit = 0;
+    race.face = FACES[k]; race.hit = 0; race.faceT = performance.now();
     const m = race.face.memes;
     // 同一題不要連續出現同一張圖
     let pic; do { pic = m[Math.floor(Math.random() * m.length)]; } while (m.length > 1 && pic === race.lastPic);
@@ -404,8 +406,8 @@ function raceSeen(r, now) {
     } else if (race.phase === 'play') {
         // 只認車主：別人坐上來做表情沒有用
         const ff = faceFeat(r);
-        if (debugOn) $('dbg').textContent = `眼睛 ${(ff.eye / race.base.eye).toFixed(2)}（<0.75 算閉）　嘴巴 +${(ff.mouth - race.base.mouth).toFixed(2)}（>0.13）　歪頭 ${Math.abs(ff.roll - race.base.roll).toFixed(0)}°（>15）　笑 ${ff.happy.toFixed(2)}（>0.7）　像車主 ${mine.toFixed(2)}（<0.65）`;
-        if (mine > 0.65) { race.hit = 0; say(`你不是 ${my.name}！車子不聽你的`); return; }
+        if (debugOn) $('dbg').textContent = `眼睛 ${(ff.eye / race.base.eye).toFixed(2)}（<0.75 算閉）　嘴巴 +${(ff.mouth - race.base.mouth).toFixed(2)}（>0.13）　歪頭 ${Math.abs(ff.roll - race.base.roll).toFixed(0)}°（>15）　笑 ${ff.happy.toFixed(2)}（>0.7）　像車主 ${mine.toFixed(2)}（<${OWNER_PLAY}）`;
+        if (mine > OWNER_PLAY) { race.hit = 0; say(`你不是 ${my.name}！車子不聽你的`); return; }
         if (now < race.cool || now - race.t0 >= RACE_MS) return;
         if (race.face.ok(ff, race.base)) race.hit++; else race.hit = 0;
         if (race.hit >= 2) {
@@ -474,7 +476,8 @@ async function startRace() {
         for (let k = 0; k < TICKS; k++) lit[k] = k / TICKS < left;
         paintTicks(lit);
         if (race.phase !== 'play') { clearInterval(timer); return; }
-        if (left <= 0) { clearInterval(timer); endRace(); }
+        if (left <= 0) { clearInterval(timer); endRace(); return; }
+        if (performance.now() - race.faceT > SKIP_MS) { nextFace(); say('換一題，照左邊的梗圖做'); }
     }, 100);
 }
 function endRace() {
@@ -695,4 +698,6 @@ function showResult(kind, ava, tag, big, small) {
 }
 renderCars();
 updateTarget();
+// 上課都用表情賽車，一打開就切過去；解鎖模式按上面的按鈕還是能用
+document.querySelector('#modes [data-m=race]').click();
 say('先按「打開鏡頭」');
