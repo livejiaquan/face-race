@@ -530,6 +530,7 @@ function openReg(i) {
     if (mode === 'race') { race = { phase: 'idle' }; history = []; $('raceStart').hidden = true; bigNum(''); }
     $('regTitle').textContent = i === 'my' ? `登記 ${my.no} 號車的主人` : `登記 ${cars[i].no} 號車的主人`;
     $('regName').value = tgt(i).name;
+    $('regHint').textContent = mode === 'race' ? '英文暱稱' : '英文暱稱（會跑在車子的燈上）';
     $('regCount').textContent = '';
     $('regGo').disabled = false;
     $('reg').hidden = false;

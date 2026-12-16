@@ -1,7 +1,7 @@
 // 表情賽車：車子（完成版，老師示範用）
 // 跟學生版一樣，另外也收 USB 的指令：在家可以把車子直接插電腦測試。
 let 車號 = 1
-let 音量 = 15  // 0～255，很小聲；教室要大聲再改大
+let 音量 = 80  // 0～255；太吵改小、聽不到改大
 music.setVolume(音量)
 let 彩燈 = Tinybit.RGB_Car_Program()
 radio.setGroup(車號)

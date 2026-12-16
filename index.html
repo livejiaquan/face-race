@@ -57,7 +57,7 @@
     <!-- 登記主人 -->
     <div class="regpanel" id="reg" hidden>
         <h3 id="regTitle">登記 1 號車的主人</h3>
-        <label>英文暱稱（會跑在車子的燈上）<input id="regName" maxlength="8" placeholder="例如 MING" autocomplete="off"></label>
+        <label><span id="regHint">英文暱稱（會跑在車子的燈上）</span><input id="regName" maxlength="8" placeholder="例如 MING" autocomplete="off"></label>
         <p class="tip">頭慢慢轉一圈，把刻度全部點亮</p>
         <div class="count" id="regCount"></div>
         <div class="row">
@@ -94,6 +94,6 @@
 function fit() { document.documentElement.style.setProperty('--s', Math.min(innerWidth / 1366, innerHeight / 768)); }
 fit(); addEventListener('resize', fit);
 </script>
-<script type="module" src="app.js?v=24"></script>
+<script type="module" src="app.js?v=25"></script>
 </body>
 </html>

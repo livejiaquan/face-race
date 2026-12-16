@@ -5,7 +5,7 @@
 //   2. 把你設計的舞步放進去（轉圈、表情、聲音、車燈都可以）
 //   3. 收到「end」那格、按鈕 A 那格，都放「呼叫 終點跳舞」
 let 車號 = 1
-let 音量 = 15  // 0～255，很小聲；教室要大聲再改大
+let 音量 = 80  // 0～255；太吵改小、聽不到改大
 music.setVolume(音量)
 let 彩燈 = Tinybit.RGB_Car_Program()
 radio.setGroup(車號)
