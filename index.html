@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
 <div class="bg"></div>
@@ -27,7 +27,7 @@
     <div class="target" id="target">現在要解鎖：<b>1 號車</b></div>
     <div class="camwrap" id="wrap">
       <svg class="ticks" id="ticks" viewBox="-265 -265 530 530" aria-hidden="true"></svg>
-      <div class="prompt" id="prompt" hidden><img id="promptImg" alt=""><b id="promptText"></b><small>照著做</small></div>
+      <div class="prompt" id="prompt" hidden><img id="promptImg" alt=""><b id="promptText"></b><small>照著做</small><i class="skipbar" title="時間到自動換題"><em id="skipBar"></em></i></div>
       <div class="cam" id="cam">
         <video id="video" playsinline muted></video>
         <canvas id="overlay"></canvas>
@@ -69,6 +69,7 @@
     <div class="mycar" id="mycar" hidden>
       <div class="mc-no"><span>車號</span><button id="noDown" aria-label="車號減一">−</button><b id="myNo">1</b><button id="noUp" aria-label="車號加一">+</button></div>
       <div class="mc-who"><div class="ava" id="myAva">?</div><div><b id="myName">還沒登記</b><small id="mySteps"></small></div></div>
+      <div class="mc-no mc-skip"><span>每題最多</span><button id="skipDown" aria-label="少一秒">−</button><b><span id="skipSec">6</span><small>秒</small></b><button id="skipUp" aria-label="多一秒">+</button></div>
       <button id="myReg" class="big">登記我的臉</button>
       <p class="mc-tip">車子程式的車號、轉接板按 A／B 調的號碼，都要跟這裡一樣</p>
     </div>
@@ -94,6 +95,6 @@
 function fit() { document.documentElement.style.setProperty('--s', Math.min(innerWidth / 1366, innerHeight / 768)); }
 fit(); addEventListener('resize', fit);
 </script>
-<script type="module" src="app.js?v=26"></script>
+<script type="module" src="app.js?v=27"></script>
 </body>
 </html>

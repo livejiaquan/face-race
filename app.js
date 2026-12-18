@@ -16,7 +16,14 @@ const LEAVE_MS = 2000;  // 臉離開多久算沒人
 const SHOW_MS = 4200;   // 結果大畫面停多久
 const KEY = 'facekey.v1';
 const RACE_MS = 30000;  // 一局幾毫秒
-const SKIP_MS = 6000;   // 同一題做不出來，幾毫秒後自動換題（不算步數）
+// 同一題做不出來，幾秒後自動換題（不算步數）。老師可在右邊「每題」調 3～15 秒，或網址加 ?skip=8
+const KEY_SKIP = 'facekey.skip';
+let skipSec = (() => {
+    const q = Number(new URLSearchParams(location.search).get('skip'));
+    if (q >= 3 && q <= 15) return Math.round(q);
+    const v = Number(localStorage.getItem(KEY_SKIP));
+    return v >= 3 && v <= 15 ? v : 6;
+})();
 const OWNER_PLAY = 0.75; // 比賽中認車主放寬：做鬼臉時臉的數字會跑掉，只要防別人換位子
 
 const $ = (id) => document.getElementById(id);
@@ -112,7 +119,7 @@ $('serialBtn').onclick = async () => {
         $('serialBtn').classList.add('on');
         $('serialBtn').querySelector('span').textContent = '轉接板已連接';
         toast('接好了，車子會收到指令');
-        if (mode === 'race' && race.phase === 'wait') { sendCar('ready'); $('raceStart').hidden = true; }
+        if (mode === 'race' && race.phase === 'wait') sendCar('ready'); // 開始鈕留著，學生自己按
     } catch (e) { toast('沒有接上：' + e.message); }
 };
 async function readLines(port) {
@@ -335,6 +342,10 @@ document.querySelectorAll('#modes button').forEach((b) => b.onclick = () => {
 $('myReg').onclick = () => (racing() ? toast('比賽中，等時間到再登記') : openReg('my'));
 $('noDown').onclick = () => { if (racing()) return; if (my.no > 1) { my.no--; saveMy(); renderMy(); } };
 $('noUp').onclick = () => { if (racing()) return; if (my.no < 9) { my.no++; saveMy(); renderMy(); } };
+function setSkip(v) { skipSec = Math.min(15, Math.max(3, v)); $('skipSec').textContent = skipSec; try { localStorage.setItem(KEY_SKIP, skipSec); } catch (e) {} }
+$('skipDown').onclick = () => setSkip(skipSec - 1);
+$('skipUp').onclick = () => setSkip(skipSec + 1);
+$('skipSec').textContent = skipSec;
 function bigNum(t, cls) {
     const el = $('bigNum');
     el.hidden = !t; el.textContent = t; el.className = 'bignum ' + (cls || '');
@@ -366,7 +377,7 @@ function faceFeat(r) {
 function nextFace() {
     let k;
     do { k = Math.floor(Math.random() * FACES.length); } while (race.face && FACES[k].key === race.face.key);
-    race.face = FACES[k]; race.hit = 0; race.faceT = performance.now();
+    race.face = FACES[k]; race.hit = 0; race.faceT = performance.now(); $('skipBar').style.width = '100%';
     const m = race.face.memes;
     // 同一題不要連續出現同一張圖
     let pic; do { pic = m[Math.floor(Math.random() * m.length)]; } while (m.length > 1 && pic === race.lastPic);
@@ -399,8 +410,8 @@ function raceSeen(r, now) {
         race = { phase: 'wait' };
         ringState('ok'); bigNum('');
         sendCar('ready');
-        say(`${my.name} 的 ${my.no} 號車解鎖了，等老師按開始`);
-        $('raceStart').hidden = !!writer;
+        say(`${my.name} 的 ${my.no} 號車解鎖了，準備好就按「開始」`);
+        $('raceStart').hidden = false;
     } else if (race.phase === 'count') {
         if (mine < STRANGER) race.feats.push(faceFeat(r)); // 只拿車主的臉當「平常的樣子」
     } else if (race.phase === 'play') {
@@ -426,14 +437,14 @@ function raceGone(now) {
     if (race.phase === 'play') race.hit = 0;
     if (race.phase === 'count' || race.phase === 'play') return; // 甩頭時臉暫時抓不到不要緊，時間照跑
     history = [];
-    if (race.phase === 'wait') return; // 已解鎖：等老師按開始，人暫時離開也不取消
+    if (race.phase === 'wait') return; // 已解鎖：等按開始，人暫時離開也不取消
     if (now - lastSeen > LEAVE_MS && race.phase !== 'idle') {
         race = { phase: 'idle' };
         ringState(); $('raceStart').hidden = true;
         say('坐到鏡頭前面，讓車子認出你');
     } else if (race.phase === 'idle') ringState();
 }
-// 開始：老師的起跑器（轉接板送來 start）或按畫面上的「開始」
+// 開始：學生按畫面上的「開始」，或老師的起跑器（轉接板送來 start），兩個都可以
 function raceStart() {
     if (mode !== 'race') return;
     if (regState || !$('reg').hidden) return toast('先把登記做完');
@@ -477,7 +488,9 @@ async function startRace() {
         paintTicks(lit);
         if (race.phase !== 'play') { clearInterval(timer); return; }
         if (left <= 0) { clearInterval(timer); endRace(); return; }
-        if (performance.now() - race.faceT > SKIP_MS) { nextFace(); say('換一題，照左邊的梗圖做'); }
+        const faceLeft = 1 - (performance.now() - race.faceT) / (skipSec * 1000);
+        $('skipBar').style.width = Math.max(0, faceLeft) * 100 + '%';
+        if (faceLeft <= 0) { nextFace(); tone(440, 0, 0.08, 'triangle', 0.06); say('太難了沒關係，換一題！'); }
     }, 100);
 }
 function endRace() {
@@ -490,7 +503,7 @@ function endRace() {
     paintTicks(null); ringState('ok');
     bigNum(String(n));
     say(`時間到！${my.name} 走了 ${n} 步`);
-    $('raceStart').hidden = !!writer;
+    $('raceStart').hidden = false;
     renderMy();
     setTimeout(() => { if (race.phase === 'wait') bigNum(''); }, 2500);
 }

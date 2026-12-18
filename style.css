@@ -182,6 +182,12 @@ main { display: grid; grid-template-columns: 1fr 360px; gap: 24px; padding: 4px 
 .prompt b { font-weight: 900; font-size: 34px; line-height: 1.1; white-space: nowrap; }
 .prompt small { font-weight: 700; font-size: 15px; color: #666; }
 .prompt[hidden] { display: none; }
+/* 這題還剩多少時間：條子縮完就自動換題 */
+.prompt .skipbar { display: block; width: 100%; height: 12px; border: 3px solid var(--ink); border-radius: 8px; background: #eee; overflow: hidden; }
+.prompt .skipbar em { display: block; height: 100%; width: 100%; background: var(--yellow); transition: width .1s linear; }
+.mc-skip { grid-template-columns: 1fr 52px 84px 52px; }
+.mc-skip b { font-size: 36px; }
+.mc-skip b small { font-family: 'Noto Sans TC', sans-serif; font-size: 16px; margin-left: 2px; color: #fff; }
 .prompt.pop { animation: promptpop .3s cubic-bezier(.2,1.6,.4,1); }
 @keyframes promptpop { from { transform: translateY(-50%) rotate(-4deg) scale(.4); } }
 .mycar { display: flex; flex-direction: column; gap: 16px; padding: 22px; background: var(--navy2); border: var(--edge); border-radius: 22px; box-shadow: 0 6px 0 var(--ink); }
